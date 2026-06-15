@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Calculadora Vue.js</title>
+
+  <!-- Vue 3 via CDN -->
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+
+  <style>
+    /* ── Reset & Base ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #1a1a2e;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+
+    /* ── Card ── */
+    .calc-card {
+      background: #16213e;
+      border-radius: 20px;
+      padding: 2.5rem 2rem;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.5);
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+
+    /* ── Header ── */
+    .calc-header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .calc-header h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 0.3rem;
+    }
+
+    .calc-header p {
+      font-size: 0.8rem;
+      color: #6c757d;
+    }
+
+    /* ── Campos ── */
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      margin-bottom: 1.2rem;
+    }
+
+    label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #8892b0;
+    }
+
+    input[type="number"],
+    select {
+      width: 100%;
+      padding: 0.8rem 1rem;
+      background: #0f3460;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 10px;
+      color: #ffffff;
+      font-family: 'Segoe UI', sans-serif;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+
+    input[type="number"]:focus,
+    select:focus {
+      border-color: #e94560;
+      box-shadow: 0 0 0 3px rgba(233,69,96,0.15);
+    }
+
+    input[type="number"]::placeholder { color: #3a4a6a; }
+
+    /* seta do select */
+    .select-wrap {
+      position: relative;
+    }
+
+    .select-wrap::after {
+      content: '▾';
+      position: absolute;
+      right: 1rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #8892b0;
+      pointer-events: none;
+      font-size: 1rem;
+    }
+
+    select option { background: #0f3460; }
+
+    /* ── Divisor ── */
+    .divider {
+      height: 1px;
+      background: rgba(255,255,255,0.06);
+      margin: 1.5rem 0;
+    }
+
+    /* ── Resultado ── */
+    .result-box {
+      background: #0f3460;
+      border-radius: 12px;
+      padding: 1.5rem;
+      text-align: center;
+      border: 1px solid rgba(233,69,96,0.2);
+    }
+
+    .result-expression {
+      font-size: 0.85rem;
+      color: #8892b0;
+      margin-bottom: 0.5rem;
+      min-height: 1.2rem;
+    }
+
+    .result-value {
+      font-size: 2.8rem;
+      font-weight: 700;
+      color: #e94560;
+      line-height: 1.1;
+      transition: all 0.2s;
+    }
+
+    .result-value.error {
+      font-size: 1rem;
+      color: #ff6b6b;
+    }
+
+    /* ── Badge operação ── */
+    .op-badge {
+      display: inline-block;
+      background: rgba(233,69,96,0.15);
+      color: #e94560;
+      border: 1px solid rgba(233,69,96,0.3);
+      border-radius: 6px;
+      padding: 2px 10px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 0.6rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ── App Vue ── -->
+  <div id="app">
+    <div class="calc-card">
+
+      <div class="calc-header">
+        <h1>🧮 Calculadora</h1>
+        <p>Os resultados são calculados automaticamente</p>
+      </div>
+
+      <!-- Campo A -->
+      <div class="field">
+        <label for="numA">Número A</label>
+        <input
+          id="numA"
+          type="number"
+          v-model.number="numA"
+          placeholder="Digite o primeiro número"
+        />
+      </div>
+
+      <!-- Operação -->
+      <div class="field">
+        <label for="operacao">Operação</label>
+        <div class="select-wrap">
+          <select id="operacao" v-model="operacao">
+            <option value="+">➕ Adição</option>
+            <option value="-">➖ Subtração</option>
+            <option value="*">✖️ Multiplicação</option>
+            <option value="/">➗ Divisão</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Campo B -->
+      <div class="field">
+        <label for="numB">Número B</label>
+        <input
+          id="numB"
+          type="number"
+          v-model.number="numB"
+          placeholder="Digite o segundo número"
+        />
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Resultado -->
+      <div class="result-box">
+        <div class="op-badge">{{ nomeOperacao }}</div>
+        <div class="result-expression">
+          {{ numA }} {{ operacao }} {{ numB }} =
+        </div>
+        <div class="result-value" :class="{ error: erro }">
+          {{ resultado }}
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const { createApp, computed, ref } = Vue;
+
+    createApp({
+      setup() {
+        // ── Dados reativos ──
+        const numA      = ref(0);
+        const numB      = ref(0);
+        const operacao  = ref('+');
+
+        // ── Computed: nome da operação ──
+        const nomeOperacao = computed(() => {
+          const nomes = {
+            '+': 'Adição',
+            '-': 'Subtração',
+            '*': 'Multiplicação',
+            '/': 'Divisão',
+          };
+          return nomes[operacao.value];
+        });
+
+        // ── Computed: erro de divisão por zero ──
+        const erro = computed(() => {
+          return operacao.value === '/' && numB.value === 0;
+        });
+
+        // ── Computed: resultado calculado automaticamente ──
+        const resultado = computed(() => {
+          const a = numA.value;
+          const b = numB.value;
+
+          switch (operacao.value) {
+            case '+': return a + b;
+            case '-': return a - b;
+            case '*': return a * b;
+            case '/':
+              if (b === 0) return '❌ Divisão por zero';
+              return a / b;
+            default:  return 0;
+          }
+        });
+
+        return { numA, numB, operacao, resultado, nomeOperacao, erro };
+      }
+    }).mount('#app');
+  </script>
+
+</body>
+</html>
